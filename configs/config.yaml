@@ -1,0 +1,60 @@
+# ──────────────────────────────────────────────
+#  Retail Shelf Analytics — Central Configuration
+# ──────────────────────────────────────────────
+
+project:
+  name: retail_shelf_analytics
+  author: Shakil Ahmed
+  version: "2.0.0"
+
+dataset:
+  data_dir: data/retail_shelf
+  classes:
+    - product
+  class_colors:
+    product: "#51cf66"
+    empty_space: "#ff6b6b"
+
+model:
+  base: yolo11n.pt
+  input_size: 640
+  device: auto
+
+training:
+  epochs: 20
+  batch_size: 4
+  optimizer: AdamW
+  lr0: 0.001
+  lrf: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  cos_lr: true
+  patience: 10
+  save_period: 5
+  augmentation:
+    hsv_h: 0.015
+    hsv_s: 0.7
+    hsv_v: 0.4
+    flipud: 0.0
+    fliplr: 0.5
+    mosaic: 1.0
+    mixup: 0.1
+
+evaluation:
+  conf_threshold: 0.25
+  iou_threshold: 0.5
+
+export:
+  formats:
+    - onnx
+  simplify: true
+
+analytics:
+  empty_ratio_warning: 0.20
+  empty_ratio_critical: 0.40
+  min_product_conf: 0.25
+
+paths:
+  runs_dir: runs
+  outputs_dir: outputs

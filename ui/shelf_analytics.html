@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Retail Shelf Analytics</title>
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#f8f8ff;--ink2:#f2f2fa;--ink3:#ebebf7;
+  --surface:#ffffff;--surface2:#f5f5fd;--surface3:#eeeefc;
+  --line:rgba(15,20,60,0.07);--line2:rgba(15,20,60,0.12);
+  --muted:#8890aa;--dim:#b0b8cc;
+  --text:#111827;--text2:#374151;
+  --cyan:#0099a0;--cyan-d:rgba(0,153,160,0.10);--cyan-g:rgba(0,153,160,0.06);
+  --gold:#b07d00;--gold-d:rgba(176,125,0,0.10);
+  --red:#d93030;--red-d:rgba(217,48,48,0.10);
+  --green:#0f8a4a;--green-d:rgba(15,138,74,0.10);
+  --r:8px;--rl:12px;--rxl:16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:Arial,sans-serif;background:var(--ink);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ── Soft ambient ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:radial-gradient(circle at 18% 12%,rgba(0,153,160,0.05),transparent 38%),radial-gradient(circle at 85% 5%,rgba(0,153,160,0.04),transparent 32%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── Nav ── */
+.nav{
+  position:sticky;top:0;z-index:100;
+  height:56px;display:flex;align-items:center;padding:0 24px;gap:16px;
+  background:rgba(248,248,255,0.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--line2);
+}
+.nav-mark{
+  display:flex;align-items:center;gap:10px;
+}
+.nav-icon{
+  width:32px;height:32px;border-radius:6px;
+  background:linear-gradient(135deg,var(--cyan),#00a8a0);
+  display:grid;place-items:center;flex-shrink:0;
+  box-shadow:0 0 20px rgba(0,212,200,0.3);
+}
+.nav-icon svg{width:16px;height:16px;fill:#ffffff;stroke:none}
+.nav-brand{font-family:Arial,sans-serif;font-size:15px;font-weight:800;letter-spacing:-0.3px;color:var(--text)}
+.nav-brand em{color:var(--cyan);font-style:normal}
+.nav-sep{width:1px;height:20px;background:var(--line2)}
+.nav-sub{font-size:11px;color:var(--muted);letter-spacing:0.5px;font-family:Arial,sans-serif}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pulse-chip{
+  display:flex;align-items:center;gap:7px;
+  padding:5px 13px;border-radius:20px;
+  background:var(--cyan-g);border:1px solid rgba(0,212,200,0.2);
+  font-size:11px;font-weight:600;color:var(--cyan);letter-spacing:0.3px;
+}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--cyan)}50%{opacity:.3;box-shadow:none}}
+
+/* ── Layout ── */
+.page{max-width:1160px;margin:0 auto;padding:28px 20px 80px;display:flex;flex-direction:column;gap:16px;position:relative;z-index:1}
+
+/* ── KPI strip ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{
+  background:var(--surface);border:1px solid var(--line2);border-radius:var(--rl);
+  padding:14px 18px;position:relative;overflow:hidden;
+}
+.kpi::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,200,0.04),transparent);pointer-events:none}
+.kpi-label{font-size:10px;font-weight:600;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;font-family:Arial,sans-serif}
+.kpi-val{font-family:Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;color:var(--text);line-height:1}
+.kpi-unit{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+.kpi-bar{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--line)}
+.kpi-bar-fill{height:100%;background:var(--cyan);transition:width .8s cubic-bezier(.4,0,.2,1)}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--line2);border-radius:var(--rxl);overflow:hidden}
+.card-head{
+  padding:14px 20px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.card-title{
+  font-family:Arial,sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
+}
+.card-pill{
+  font-family:Arial,sans-serif;font-size:10px;font-weight:500;
+  padding:3px 10px;border-radius:20px;background:var(--surface3);
+  border:1px solid var(--line2);color:var(--text2);
+}
+
+/* ── Upload zone ── */
+.upload-zone{
+  margin:20px;border:1px dashed var(--line2);border-radius:var(--rl);
+  cursor:pointer;transition:.2s;position:relative;overflow:hidden;
+  min-height:220px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);
+}
+.upload-zone:hover,.upload-zone.dragging{
+  border-color:var(--cyan);background:rgba(0,212,200,0.04);
+}
+.upload-zone.dragging{box-shadow:0 0 0 3px rgba(0,212,200,0.12)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-inner{text-align:center;padding:48px 32px;pointer-events:none}
+.upload-icon-wrap{
+  width:64px;height:64px;border-radius:var(--rl);margin:0 auto 20px;
+  background:var(--surface3);border:1px solid var(--line2);
+  display:grid;place-items:center;position:relative;
+}
+.upload-icon-wrap::after{
+  content:'';position:absolute;inset:-1px;border-radius:calc(var(--rl) + 1px);
+  background:linear-gradient(135deg,rgba(0,212,200,0.3),transparent);
+  opacity:0;transition:.2s;
+}
+.upload-zone:hover .upload-icon-wrap::after{opacity:1}
+.upload-icon-wrap svg{width:26px;height:26px;stroke:var(--text2);fill:none;stroke-width:1.5}
+.upload-headline{font-family:Arial,sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px;letter-spacing:-0.2px}
+.upload-sub{font-size:12.5px;color:var(--muted);line-height:1.6}
+.upload-sub strong{color:var(--cyan);font-weight:600;cursor:pointer}
+.fmt-tags{margin-top:16px;display:flex;justify-content:center;gap:6px}
+.fmt-tag{
+  font-size:10px;font-weight:600;letter-spacing:0.8px;padding:3px 9px;
+  border-radius:4px;background:var(--surface3);color:var(--dim);
+  border:1px solid var(--line);font-family:Arial,sans-serif;
+}
+
+/* ── Preview ── */
+.preview-wrap{
+  margin:20px;display:none;border-radius:var(--rl);overflow:hidden;
+  position:relative;background:#e8e8f0;line-height:0;
+  border:1px solid var(--line2);
+}
+.preview-wrap img{width:100%;display:block;max-height:520px;object-fit:contain}
+.preview-wrap canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.zone-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:none}
+.zone-line{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,212,200,0.15);border-left:1px dashed rgba(0,212,200,0.2)}
+.zone-label{position:absolute;top:10px;font-size:9px;font-weight:600;letter-spacing:1.2px;color:rgba(0,212,200,0.4);font-family:Arial,sans-serif;text-transform:uppercase}
+
+/* ── Detect bar ── */
+.detect-bar{padding:0 20px 20px;display:none;flex-direction:column;gap:8px}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 20px;border-radius:var(--r);font-size:13px;font-weight:600;
+  cursor:pointer;border:none;font-family:Arial,sans-serif;
+  transition:.15s;width:100%;letter-spacing:0.1px;
+}
+.btn-primary{
+  background:var(--cyan);color:var(--ink);
+}
+.btn-primary:hover:not(:disabled){background:#00bdb2;transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,212,200,0.25)}
+.btn-primary:active:not(:disabled){transform:none;box-shadow:none}
+.btn-primary:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--line2)}
+.btn-outline:hover{background:var(--surface3);color:var(--text);border-color:var(--line)}
+.spinner{width:14px;height:14px;border:2px solid rgba(10,12,16,.3);border-top-color:var(--ink);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Error ── */
+.error-box{
+  margin:0 20px 16px;padding:12px 16px;border-radius:var(--r);
+  background:var(--red-d);border:1px solid rgba(255,77,77,0.2);
+  font-size:12.5px;color:var(--red);display:none;line-height:1.5;
+  font-family:Arial,sans-serif;
+}
+
+/* ── Results grid ── */
+.results-row{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+
+/* ── Health card ── */
+.health-body{padding:32px 20px 24px;text-align:center}
+.ring-wrap{position:relative;width:150px;height:150px;margin:0 auto 24px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-bg{stroke:var(--surface3);stroke-width:10;fill:none}
+.ring-fg{stroke-width:10;fill:none;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.4,0,.2,1),stroke .4s}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-val{font-family:Arial,sans-serif;font-size:40px;font-weight:800;letter-spacing:-2px;line-height:1}
+.ring-denom{font-size:11px;color:var(--muted);font-weight:400;margin-top:2px;font-family:Arial,sans-serif}
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 16px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  font-family:Arial,sans-serif;margin-bottom:20px;
+}
+.pill-good{background:var(--green-d);color:var(--green);border:1px solid rgba(34,216,122,0.2)}
+.pill-warn{background:var(--gold-d);color:var(--gold);border:1px solid rgba(245,197,66,0.2)}
+.pill-crit{background:var(--red-d);color:var(--red);border:1px solid rgba(255,77,77,0.2)}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.mini-cell{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.mini-val{font-family:Arial,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1;margin-bottom:4px}
+.mini-lbl{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-family:Arial,sans-serif}
+
+/* ── Zone rows ── */
+.zones-body{padding:4px 0}
+.zone-row{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);transition:background .15s}
+.zone-row:last-child{border-bottom:none}
+.zone-row:hover{background:var(--surface2)}
+.zone-icon{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.zone-icon svg{width:13px;height:13px;fill:none;stroke-width:2.5}
+.zone-name{font-size:10px;font-weight:700;width:46px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-family:Arial,sans-serif}
+.zone-track{flex:1;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.zone-fill{height:100%;border-radius:2px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.zone-pct{width:38px;text-align:right;font-family:Arial,sans-serif;font-size:12px;font-weight:600}
+.zone-badge{font-size:9px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:4px;width:54px;text-align:center;font-family:Arial,sans-serif}
+.zone-meta{font-size:10px;color:var(--muted);width:110px;text-align:right;font-family:Arial,sans-serif}
+
+/* ── Alerts ── */
+.alert-item{display:flex;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.alert-item:last-child{border-bottom:none}
+.alert-icon{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex-shrink:0;margin-top:1px;font-size:12px}
+.alert-txt{font-size:12.5px;line-height:1.6;color:var(--text2)}
+
+/* ── Detections grid ── */
+.det-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.det-item{
+  display:flex;align-items:center;gap:10px;padding:10px 18px;
+  border-bottom:1px solid var(--line);border-right:1px solid var(--line);
+  transition:background .15s;
+}
+.det-item:hover{background:var(--surface2)}
+.det-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.det-label{flex:1;font-size:12px;font-weight:500;color:var(--text2)}
+.det-conf{font-family:Arial,sans-serif;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px}
+
+/* ── Model info ── */
+.model-grid{display:grid;grid-template-columns:repeat(5,1fr)}
+.model-cell{padding:18px 20px;border-right:1px solid var(--line)}
+.model-cell:last-child{border-right:none}
+.model-key{font-size:9.5px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-family:Arial,sans-serif}
+.model-val{font-family:Arial,sans-serif;font-size:12px;font-weight:500;color:var(--text)}
+
+/* ── Empty state ── */
+.empty-state{padding:40px 20px;text-align:center}
+.es-icon{width:40px;height:40px;border-radius:10px;background:var(--surface3);border:1px solid var(--line2);display:grid;place-items:center;margin:0 auto 12px}
+.es-icon svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.5}
+.es-text{font-size:12.5px;color:var(--muted)}
+
+/* ── Footer ── */
+.page-footer{
+  text-align:center;font-size:10px;color:var(--dim);
+  font-family:Arial,sans-serif;letter-spacing:.5px;
+  padding-top:8px;border-top:1px solid var(--line);
+}
+
+/* ── Animations ── */
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.anim{animation:riseIn .4s ease both}
+.anim-d1{animation-delay:.05s}
+.anim-d2{animation-delay:.1s}
+
+@media(max-width:760px){
+  .kpi-strip{grid-template-columns:1fr 1fr}
+  .results-row{grid-template-columns:1fr}
+  .model-grid{grid-template-columns:1fr 1fr}
+  .model-cell:nth-child(2n){border-right:none}
+  .zone-meta{display:none}
+}
+@media(max-width:480px){.page{padding:14px 12px 60px}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-mark">
+    <div class="nav-icon">
+      <svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1"/><rect x="1" y="6.5" width="14" height="2.5" rx="1"/><rect x="1" y="11" width="9" height="2.5" rx="1"/></svg>
+    </div>
+    <span class="nav-brand">Retail Shelf <em>Analytics</em></span>
+  </div>
+  <div class="nav-right">
+    <div class="pulse-chip">
+      <div class="pulse-dot"></div>
+      Model ready
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- KPI Strip -->
+  <div class="kpi-strip" id="kpiStrip" style="display:none">
+    <div class="kpi">
+      <div class="kpi-label">Health Score</div>
+      <div class="kpi-val" id="kpiHealth">—<span class="kpi-unit">/100</span></div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiHealthBar" style="width:0%"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Fill Rate</div>
+      <div class="kpi-val" id="kpiFill">—<span class="kpi-unit">%</span></div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiFillBar" style="width:0%;background:var(--green)"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Products</div>
+      <div class="kpi-val" id="kpiProducts">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiProdBar" style="width:0%;background:var(--cyan)"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Empty Gaps</div>
+      <div class="kpi-val" id="kpiEmpty">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiEmptyBar" style="width:0%;background:var(--red)"></div></div>
+    </div>
+  </div>
+
+  <!-- Upload card -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Upload shelf image</div>
+    </div>
+
+    <div class="upload-zone" id="dropzone">
+      <input type="file" id="fileInput" accept="image/*"/>
+      <div class="upload-inner">
+        <div class="upload-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="upload-headline">Drop a shelf image here</div>
+        <div class="upload-sub">or <strong onclick="document.getElementById('fileInput').click()">browse files</strong> from your computer</div>
+        <div class="fmt-tags">
+          <span class="fmt-tag">JPG</span>
+          <span class="fmt-tag">PNG</span>
+          <span class="fmt-tag">WEBP</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap">
+      <img id="previewImg" src="" alt="Shelf preview"/>
+      <canvas id="detCanvas"></canvas>
+      <div class="zone-overlay" id="zoneOverlay">
+        <div class="zone-line" style="left:33.33%"></div>
+        <div class="zone-line" style="left:66.66%"></div>
+        <div class="zone-label" style="left:8px">LEFT</div>
+        <div class="zone-label" style="left:calc(33.33% + 10px)">CENTER</div>
+        <div class="zone-label" style="left:calc(66.66% + 10px)">RIGHT</div>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="detect-bar" id="detectBar">
+      <button class="btn btn-primary" id="analyzeBtn">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Analyze shelf
+      </button>
+      <button class="btn btn-outline" id="resetBtn">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+        Upload different image
+      </button>
+    </div>
+  </div>
+
+  <!-- Results layout -->
+  <div class="results-row" id="resultsRow" style="display:none">
+
+    <!-- Health card -->
+    <div class="card anim">
+      <div class="card-head">
+        <div class="card-title">Shelf health</div>
+        <div class="card-pill" id="statusBadge">—</div>
+      </div>
+      <div class="health-body">
+        <div class="ring-wrap">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle class="ring-bg" cx="75" cy="75" r="64"/>
+            <circle class="ring-fg" id="scoreRing" cx="75" cy="75" r="64"
+              stroke-dasharray="402.12" stroke-dashoffset="402.12"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-val" id="scoreVal">—</div>
+            <div class="ring-denom">/ 100</div>
+          </div>
+        </div>
+        <div class="status-pill" id="scoreBadge">—</div>
+        <div class="mini-grid">
+          <div class="mini-cell">
+            <div class="mini-val" id="statProducts" style="color:var(--cyan)">—</div>
+            <div class="mini-lbl">Products</div>
+          </div>
+          <div class="mini-cell">
+            <div class="mini-val" id="statEmpty" style="color:var(--red)">—</div>
+            <div class="mini-lbl">Empty gaps</div>
+          </div>
+          <div class="mini-cell">
+            <div class="mini-val" id="statFill" style="color:var(--green)">—</div>
+            <div class="mini-lbl">Fill rate</div>
+          </div>
+          <div class="mini-cell">
+            <div class="mini-val" id="statTotal" style="color:var(--text2)">—</div>
+            <div class="mini-lbl">Total detected</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card anim anim-d1">
+        <div class="card-head">
+          <div class="card-title">Zone breakdown</div>
+        </div>
+        <div class="zones-body" id="zonesList"></div>
+      </div>
+      <div class="card anim anim-d2" id="alertsCard" style="display:none">
+        <div class="card-head">
+          <div class="card-title">Alerts</div>
+          <div class="card-pill" id="alertCount">0</div>
+        </div>
+        <div id="alertsList"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Detections -->
+  <div class="card anim" id="detsCard" style="display:none">
+    <div class="card-head">
+      <div class="card-title">Detection results</div>
+      <div class="card-pill" id="detCount">—</div>
+    </div>
+    <div class="det-grid" id="detsList"></div>
+  </div>
+
+  <!-- Model info -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Model configuration</div>
+    </div>
+    <div class="model-grid">
+      <div class="model-cell"><div class="model-key">Architecture</div><div class="model-val">YOLOv11n</div></div>
+      <div class="model-cell"><div class="model-key">Dataset</div><div class="model-val">Retail_Shelf_v1i</div></div>
+      <div class="model-cell"><div class="model-key">Input size</div><div class="model-val">640 × 640</div></div>
+      <div class="model-cell"><div class="model-key">Conf threshold</div><div class="model-val">0.25</div></div>
+      <div class="model-cell"><div class="model-key">Zone split</div><div class="model-val">L / C / R</div></div>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+const fileInput   = document.getElementById('fileInput');
+const dropzone    = document.getElementById('dropzone');
+const previewWrap = document.getElementById('previewWrap');
+const previewImg  = document.getElementById('previewImg');
+const canvas      = document.getElementById('detCanvas');
+const zoneOverlay = document.getElementById('zoneOverlay');
+const detectBar   = document.getElementById('detectBar');
+const analyzeBtn  = document.getElementById('analyzeBtn');
+const resetBtn    = document.getElementById('resetBtn');
+const errorBox    = document.getElementById('errorBox');
+const resultsRow  = document.getElementById('resultsRow');
+const scoreVal    = document.getElementById('scoreVal');
+const scoreRing   = document.getElementById('scoreRing');
+const scoreBadge  = document.getElementById('scoreBadge');
+const statusBadge = document.getElementById('statusBadge');
+const alertsCard  = document.getElementById('alertsCard');
+const alertsList  = document.getElementById('alertsList');
+const alertCount  = document.getElementById('alertCount');
+const zonesList   = document.getElementById('zonesList');
+const detsCard    = document.getElementById('detsCard');
+const detsList    = document.getElementById('detsList');
+const detCount    = document.getElementById('detCount');
+const kpiStrip    = document.getElementById('kpiStrip');
+
+const DET = {
+  product:     { color:'#00d4c8', bg:'rgba(0,212,200,0.14)',  label:'Product',     short:'P' },
+  empty_space: { color:'#ff4d4d', bg:'rgba(255,77,77,0.14)',   label:'Empty space', short:'E' },
+};
+const STATUS_COLOR = { good:'#22d87a', warning:'#f5c542', critical:'#ff4d4d' };
+const STATUS_CLASS = { good:'pill-good', warning:'pill-warn', critical:'pill-crit' };
+const STATUS_LABEL = { good:'HEALTHY', warning:'WARNING', critical:'CRITICAL' };
+
+let currentBase64 = null;
+let lastDetections = null;
+
+dropzone.addEventListener('dragover',  e=>{e.preventDefault();dropzone.classList.add('dragging')});
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('dragging'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault();dropzone.classList.remove('dragging');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/'))loadFile(f);
+});
+fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadFile(fileInput.files[0])});
+
+function loadFile(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    currentBase64=e.target.result;
+    previewImg.src=e.target.result;
+    previewImg.onload=()=>{
+      dropzone.style.display='none';
+      previewWrap.style.display='block';
+      detectBar.style.display='flex';
+      errorBox.style.display='none';
+      clearResults();clearCanvas();
+    };
+  };
+  r.readAsDataURL(file);
+}
+
+resetBtn.addEventListener('click',()=>{
+  dropzone.style.display='flex';
+  previewWrap.style.display='none';
+  detectBar.style.display='none';
+  errorBox.style.display='none';
+  previewImg.src='';currentBase64=null;fileInput.value='';
+  clearResults();clearCanvas();
+});
+
+function clearCanvas(){
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  zoneOverlay.style.display='none';
+  lastDetections = null;
+}
+function clearResults(){
+  kpiStrip.style.display='none';
+  resultsRow.style.display='none';
+  alertsCard.style.display='none';
+  detsCard.style.display='none';
+}
+
+analyzeBtn.addEventListener('click',runAnalysis);
+
+async function runAnalysis(){
+  if(!currentBase64)return;
+  analyzeBtn.disabled=true;
+  analyzeBtn.innerHTML='<div class="spinner"></div> Analyzing...';
+  errorBox.style.display='none';
+  try{
+    const res=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:currentBase64})});
+    if(!res.ok)throw new Error('Server error '+res.status);
+    const data=await res.json();
+    if(data.error)throw new Error(data.error);
+    showResults(data);
+  }catch(err){
+    errorBox.textContent='⚠  '+err.message;
+    errorBox.style.display='block';
+  }finally{
+    analyzeBtn.disabled=false;
+    analyzeBtn.innerHTML='<svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Analyze again';
+  }
+}
+
+function showResults(data){
+  lastDetections = data.detections || [];
+  const s=data.summary;
+  const color=STATUS_COLOR[s.status]||'#22d87a';
+  const circ=402.12;
+  const off=circ-(s.health_score/100)*circ;
+
+  scoreRing.style.stroke=color;
+  scoreRing.style.strokeDashoffset=off;
+  scoreVal.textContent=Math.round(s.health_score);
+  scoreVal.style.color=color;
+  scoreBadge.textContent=STATUS_LABEL[s.status]||s.status.toUpperCase();
+  scoreBadge.className='status-pill '+(STATUS_CLASS[s.status]||'pill-good');
+  statusBadge.textContent=s.status.toUpperCase();
+
+  document.getElementById('statProducts').textContent=s.total_products;
+  document.getElementById('statEmpty').textContent=s.total_empty;
+  document.getElementById('statFill').textContent=Math.round(s.stock_fill_rate)+'%';
+  document.getElementById('statTotal').textContent=s.total_products+s.total_empty;
+
+  const kpiH=document.getElementById('kpiHealth');
+  kpiH.innerHTML=Math.round(s.health_score)+'<span class="kpi-unit">/100</span>';
+  document.getElementById('kpiFill').innerHTML=Math.round(s.stock_fill_rate)+'<span class="kpi-unit">%</span>';
+  document.getElementById('kpiProducts').textContent=String(s.total_products);
+  document.getElementById('kpiEmpty').textContent=String(s.total_empty);
+
+  document.getElementById('kpiHealthBar').style.width=s.health_score+'%';
+  document.getElementById('kpiHealthBar').style.background=color;
+  document.getElementById('kpiFillBar').style.width=s.stock_fill_rate+'%';
+  const tot=s.total_products+s.total_empty||1;
+  document.getElementById('kpiProdBar').style.width=(s.total_products/tot*100)+'%';
+  document.getElementById('kpiEmptyBar').style.width=(s.total_empty/tot*100)+'%';
+
+  kpiStrip.style.display='grid';
+  resultsRow.style.display='grid';
+
+  zonesList.innerHTML=data.zones.map(z=>{
+    const c=STATUS_COLOR[z.status]||'#22d87a';
+    const cls=STATUS_CLASS[z.status]||'pill-good';
+    const lbl=STATUS_LABEL[z.status]||z.status.toUpperCase();
+    const arrow=z.name==='left'?'‹':z.name==='right'?'›':'·';
+    return `<div class="zone-row">
+      <div class="zone-icon" style="background:${c}18;color:${c};font-size:14px;font-weight:700">${arrow}</div>
+      <div class="zone-name">${z.name.charAt(0).toUpperCase()+z.name.slice(1)}</div>
+      <div class="zone-track"><div class="zone-fill" style="width:${z.health_score}%;background:${c}"></div></div>
+      <div class="zone-pct" style="color:${c}">${Math.round(z.health_score)}</div>
+      <div class="zone-badge ${cls}">${lbl}</div>
+      <div class="zone-meta">${z.product_count} items · ${z.empty_count} gaps</div>
+    </div>`;
+  }).join('');
+
+  if(s.alerts&&s.alerts.length){
+    alertCount.textContent=s.alerts.length;
+    alertsList.innerHTML=s.alerts.map(a=>{
+      const isCrit=a.includes('🚨')||a.toLowerCase().includes('critical');
+      const ibg=isCrit?'var(--red-d)':'var(--gold-d)';
+      const ic=isCrit?'var(--red)':'var(--gold)';
+      const sym=isCrit?'!!':'!';
+      const clean=a.replace(/^[🚨⚠️\s]+/,'').replace(/^[\w\s]+:\s*/,'').trim();
+      return `<div class="alert-item">
+        <div class="alert-icon" style="background:${ibg};color:${ic};font-family:Arial,sans-serif;font-size:11px;font-weight:700">${sym}</div>
+        <div class="alert-txt">${clean}</div>
+      </div>`;
+    }).join('');
+    alertsCard.style.display='block';
+  }
+
+  detCount.textContent=data.detections.length+' detection'+(data.detections.length!==1?'s':'');
+  detsList.innerHTML=data.detections.length===0
+    ?`<div class="empty-state"><div class="es-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="es-text">No objects detected at current threshold</div></div>`
+    :data.detections.map(d=>{
+        const cfg=DET[d.label]||DET.product;
+        return `<div class="det-item">
+          <div class="det-dot" style="background:${cfg.color};box-shadow:0 0 6px ${cfg.color}66"></div>
+          <div class="det-label">${cfg.label}</div>
+          <div class="det-conf" style="background:${cfg.bg};color:${cfg.color}">${Math.round(d.confidence*100)}%</div>
+        </div>`;
+      }).join('');
+  detsCard.style.display='block';
+
+  drawBoxes(lastDetections);
+}
+
+window.addEventListener('resize', () => {
+  if (previewWrap.style.display === 'block' && Array.isArray(lastDetections)) {
+    drawBoxes(lastDetections);
+  }
+});
+
+function drawBoxes(dets){
+  /* Draw over preview area, then map boxes into the actual image rect. */
+  const dispW = previewWrap.clientWidth;
+  const dispH = previewWrap.clientHeight;
+  canvas.width = dispW;
+  canvas.height = dispH;
+  canvas.style.width = dispW + 'px';
+  canvas.style.height = dispH + 'px';
+
+  const boxW = previewImg.clientWidth || dispW;
+  const boxH = previewImg.clientHeight || dispH;
+  const naturalW = previewImg.naturalWidth || boxW;
+  const naturalH = previewImg.naturalHeight || boxH;
+  const scale = Math.min(boxW / naturalW, boxH / naturalH);
+  const fittedW = Math.max(1, naturalW * scale);
+  const fittedH = Math.max(1, naturalH * scale);
+  const imageX = Math.max(0, (dispW - fittedW) / 2);
+  const imageY = Math.max(0, (dispH - fittedH) / 2);
+  const imageW = Math.max(1, Math.min(dispW, fittedW));
+  const imageH = Math.max(1, Math.min(dispH, fittedH));
+  const imageRight = imageX + imageW;
+  const imageBottom = imageY + imageH;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, dispW, dispH);
+  zoneOverlay.style.display = 'block';
+
+  if (!dets || !dets.length) {
+    return;
+  }
+
+  /* ── Rendering constants ── */
+  const lw = Math.max(1, imageW / 700);
+  const fs = Math.max(9, imageW / 110);
+  const px = 5, py = 3;
+
+  /* ── Filter: drop any bbox with coordinates outside 0-100% range ── */
+  const valid = dets.filter(d => {
+    if (typeof d.confidence !== 'number') return false;
+    const [x1p, y1p, x2p, y2p] = d.bbox;
+    /* ALL four corners must be within 0-100 to be a valid in-image box */
+    return x1p >= 0 && y1p >= 0 && x2p <= 100 && y2p <= 100
+        && x2p > x1p && y2p > y1p;
+  });
+
+  const sorted = [...valid].sort((a, b) => b.confidence - a.confidence);
+  const draw   = sorted.filter(d => d.confidence >= 0.25).slice(0, 40);
+
+  /* ── Label-collision registry ── */
+  const usedSlots = [];
+  function slotFree(bx, by, bw, bh) {
+    return usedSlots.every(s =>
+      bx + bw < s.x || bx > s.x + s.w || by + bh < s.y || by > s.y + s.h
+    );
+  }
+
+  /* ── Pass 1: box outlines ── */
+  draw.forEach(det => {
+    const cfg = DET[det.label] || DET.product;
+    const [x1p, y1p, x2p, y2p] = det.bbox;
+    const x1 = imageX + (x1p / 100) * imageW;
+    const y1 = imageY + (y1p / 100) * imageH;
+    const x2 = imageX + (x2p / 100) * imageW;
+    const y2 = imageY + (y2p / 100) * imageH;
+    const w = x2 - x1, h = y2 - y1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(imageX, imageY, imageW, imageH);
+    ctx.clip();
+    ctx.fillStyle   = cfg.color;
+    ctx.globalAlpha = 0.05;
+    ctx.fillRect(x1, y1, w, h);
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = cfg.color;
+    ctx.lineWidth   = lw;
+    ctx.strokeRect(x1, y1, w, h);
+    ctx.restore();
+  });
+
+  /* ── Pass 2: labels ── */
+  ctx.font = `500 ${fs}px Arial,sans-serif`;
+  draw.forEach(det => {
+    const cfg = DET[det.label] || DET.product;
+    const [x1p, y1p, x2p, y2p] = det.bbox;
+    const x1 = imageX + (x1p / 100) * imageW;
+    const y1 = imageY + (y1p / 100) * imageH;
+    const x2 = imageX + (x2p / 100) * imageW;
+    const y2 = imageY + (y2p / 100) * imageH;
+    const w = x2 - x1, h = y2 - y1;
+
+    /* corner dot */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(imageX, imageY, imageW, imageH);
+    ctx.clip();
+    ctx.fillStyle   = cfg.color;
+    ctx.globalAlpha = 0.9;
+    const dot = Math.max(3, lw * 2.5);
+    ctx.fillRect(x1, y1, dot, dot);
+    ctx.restore();
+
+    /* label pill */
+    const pct = Math.round(det.confidence * 100) + '%';
+    const tw  = Math.ceil(ctx.measureText(pct).width);
+    const bw  = tw + px * 2, bh = fs + py * 2;
+
+    let lx = x1 + 2, ly = Math.max(imageY, y1 + 2);
+    if (h < bh * 2.5) { ly = Math.max(imageY, y1 - bh - 1); }
+    lx = Math.max(imageX, Math.min(lx, imageRight - bw - 1));
+    ly = Math.max(imageY, Math.min(ly, imageBottom - bh - 1));
+
+    if (slotFree(lx, ly, bw, bh)) {
+      usedSlots.push({ x: lx, y: ly, w: bw, h: bh });
+      ctx.save();
+      ctx.fillStyle   = 'rgba(255,255,255,0.88)';
+      ctx.globalAlpha = 1;
+      rrect(ctx, lx, ly, bw, bh, 3); ctx.fill();
+      ctx.fillStyle = cfg.color;
+      ctx.fillRect(lx, ly, 2, bh);
+      ctx.fillStyle     = '#111827';
+      ctx.font          = `500 ${fs}px Arial,sans-serif`;
+      ctx.textBaseline  = 'middle';
+      ctx.fillText(pct, lx + px, ly + bh / 2 + 0.5);
+      ctx.restore();
+    }
+  });
+}
+
+function rrect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+</script>
+</body>
+</html>

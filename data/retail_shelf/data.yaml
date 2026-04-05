@@ -1,0 +1,7 @@
+path: /home/prophet/Downloads/retail_shelf_analytics/data/retail_shelf
+train: train/images
+val: valid/images
+test: test/images
+nc: 1
+names:
+  0: product
